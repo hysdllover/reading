@@ -184,13 +184,14 @@ background:repeating-linear-gradient(to bottom,transparent 0 176px,#8f99a5 176px
 <script>
 const LS='reading-data',LC='reading-cfg';
 const OLD_PAL='#a8b7c8,#c9c1b0,#b6c5b2,#d5bbb6,#c0b7cd,#9ba6b2';
-const DEF_PAL=['#9fb0c2','#7f93a8','#6f7f86','#8f9e9b','#a9bfb8','#9cad94','#b7bf9e','#e3dccb','#c9c1a6','#d8c9a3','#c7a98a','#b98f7a','#d3b1a6','#c99b9b','#a58a96','#b8adc6','#8e8aa3','#7d6b62'];
+const PREV_PAL='#9fb0c2,#7f93a8,#6f7f86,#8f9e9b,#a9bfb8,#9cad94,#b7bf9e,#e3dccb,#c9c1a6,#d8c9a3,#c7a98a,#b98f7a,#d3b1a6,#c99b9b,#a58a96,#b8adc6,#8e8aa3,#7d6b62';
+const DEF_PAL=['#c3ccd6','#9fb0c2','#7f93a8','#7a8fb0','#5f7391','#4e5d7a','#8fa7ad','#6f7f86','#a9bfb8','#b4c2a8','#9cad94','#7f9579','#b7bf9e','#8a8f6a','#8f9e9b','#6b7d72','#e3dccb','#c9c1a6','#d8c9a3','#c8ad72','#c7a98a','#e2c9c4','#d3b1a6','#d4a5a5','#c99b9b','#b47f7f','#b98f7a','#a26b5e','#d1c6d6','#b8adc6','#a58a96','#8e8aa3','#7c6a80','#a89f94','#7d6b62','#5e5a58'];
 const ST={reading:'읽는 중',done:'완독',want:'읽을 책'};
 let data=load(),cfg=JSON.parse(localStorage.getItem(LC)||'{}');
 const ui={tab:'shelf',shelfF:'all',listF:'reading',q:'',tag:'',wq:'',wb:'',detail:null,dt:'quotes',cal:today().slice(0,7),day:today(),sy:+today().slice(0,4),sm:-1};
 let F=null;
 
-function norm(d){d=d||{};d.books=d.books||[];d.quotes=d.quotes||[];d.words=d.words||[];d.logs=d.logs||[];d.goals=d.goals||{};d.palette=!d.palette||d.palette.join()===OLD_PAL?DEF_PAL.slice():d.palette;d.updatedAt=d.updatedAt||0;return d}
+function norm(d){d=d||{};d.books=d.books||[];d.quotes=d.quotes||[];d.words=d.words||[];d.logs=d.logs||[];d.goals=d.goals||{};d.palette=!d.palette||[OLD_PAL,PREV_PAL].includes(d.palette.join())?DEF_PAL.slice():d.palette;d.updatedAt=d.updatedAt||0;return d}
 function load(){try{return norm(JSON.parse(localStorage.getItem(LS)))}catch(e){return norm()}}
 function persist(){localStorage.setItem(LS,JSON.stringify(data))}
 function saveCfg(){localStorage.setItem(LC,JSON.stringify(cfg))}
@@ -310,7 +311,7 @@ function fabAdd(){if(ui.tab==='record')openLogForm(null,ui.detail,ui.day);else i
 
 function openBookForm(id){
  const b=id?book(id):null;
- F=b?JSON.parse(JSON.stringify(b)):{status:'reading',color:data.palette[data.books.length%data.palette.length],rating:0,current:0,pages:'',start:today()};
+ F=b?JSON.parse(JSON.stringify(b)):{status:'reading',color:data.palette[data.books.length*7%data.palette.length],rating:0,current:0,pages:'',start:today()};
  openSheet(`<h4>${b?'책 편집':'책 추가'}</h4>
  <div class="f"><label>제목</label><input id="fT" value="${h(F.title)}"></div>
  <div class="f"><label>저자</label><input id="fA" value="${h(F.author)}"></div>
