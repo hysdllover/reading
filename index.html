@@ -54,8 +54,11 @@ h2 span{flex:1}
 .board{height:11px;margin:0 -9px;position:relative;background:linear-gradient(var(--wood),var(--wood2));border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);
  box-shadow:0 5px 6px -4px rgba(70,55,40,.35);background-image:linear-gradient(rgba(255,255,255,.25),rgba(255,255,255,0) 40%),repeating-linear-gradient(90deg,transparent 0 37px,rgba(90,70,50,.07) 37px 38px,transparent 38px 91px,rgba(90,70,50,.05) 91px 92px)}
 .case>.board:last-child{height:16px;margin-bottom:-1px}
-.plant{flex:none;margin:0 4px -1px auto}
-.spine{writing-mode:vertical-rl;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:16px 0;border:1px solid rgba(0,0,0,.13);border-top-color:rgba(255,255,255,.35);font-size:.8em;letter-spacing:.06em;cursor:pointer;position:relative;white-space:nowrap;flex:none;
+.stack{display:flex;flex-direction:column;justify-content:flex-end;flex:none}
+.flat{position:relative;display:flex;align-items:center;justify-content:center;padding:0 14px;font-size:.8em;letter-spacing:.06em;white-space:nowrap;overflow:hidden;cursor:pointer;border:1px solid rgba(0,0,0,.13);border-left-color:rgba(255,255,255,.3);border-radius:2px;
+ background-image:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,0) 35%,rgba(0,0,0,0) 65%,rgba(0,0,0,.13));box-shadow:0 1px 1px rgba(60,45,30,.12)}
+.flat::before,.flat::after{content:'';position:absolute;top:3px;bottom:3px;width:1px;background:currentColor;opacity:.35}.flat::before{left:6px}.flat::after{right:6px}
+.spine{writing-mode:vertical-rl;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:16px 0;border:1px solid rgba(0,0,0,.13);border-top-color:rgba(255,255,255,.35);font-size:.8em;letter-spacing:.06em;cursor:pointer;position:relative;white-space:nowrap;flex:none;border-radius:3px 3px 1px 1px;
  background-image:linear-gradient(90deg,rgba(255,255,255,.2),rgba(255,255,255,0) 32%,rgba(0,0,0,0) 68%,rgba(0,0,0,.13));box-shadow:1px 0 1px rgba(60,45,30,.12)}
 .spine::before,.spine::after{content:'';position:absolute;left:3px;right:3px;height:1px;background:currentColor;opacity:.35}
 .spine.v0::before{top:6px;box-shadow:0 3px 0 currentColor}.spine.v0::after{bottom:6px;box-shadow:0 -3px 0 currentColor}
@@ -243,16 +246,34 @@ function chips(arr,cur,fn){return `<div class="chips">${arr.map(([k,l])=>`<butto
 function setShelf(k){ui.shelfF=k;render()}
 function setListF(k){ui.listF=k;render()}
 
-const PLANT=`<svg class="plant" width="46" height="76" viewBox="0 0 46 76" stroke-width=".8"><g stroke="#6b7666"><path d="M23 51C21 40 15 32 6 29c7 7 12 14 16 22" fill="#a9b8a0"/><path d="M23 51c1-15 7-26 17-31-6 11-11 21-16 31" fill="#9cad94"/><path d="M23 51c0-14-1-26-4-38 6 11 7 25 5 38" fill="#b7c4ac"/></g><g stroke="#8a7a6a" fill="#cdb9a5"><path d="M12 55h22l-3 21H15z"/><path d="M10 50h26v5H10z" fill="#d8c6b3"/></g></svg>`;
+function stackHTML(S){S=S.slice().sort((a,b)=>a.d.H-b.d.H);const mh=Math.max(...S.map(x=>x.d.H));
+ return `<div class="stack" style="width:${mh}px">${S.map(x=>{let q=0;for(const c of x.b.id)q=(q*13+c.charCodeAt(0))%97;
+  return `<div class="flat" style="width:${x.d.H}px;height:${x.d.w}px;margin-left:${Math.round((mh-x.d.H)*q/96)}px;background-color:${x.b.color};color:${txtOn(x.b.color)}" onclick="openDetail('${x.b.id}')"><span>${h(x.b.title)}</span></div>`}).join('')}</div>`}
 function shelfHTML(bs){
  const m=$('main'),cs=getComputedStyle(m),avail=m.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-40;
+ const it=bs.map(b=>({b,d:spDim(b)})),tot=it.reduce((s,x)=>s+x.d.w+1,0),Rn=Math.max(1,Math.ceil(tot/(avail*.74))),tg=tot/Rn;
  const rows=[];let cur=[],cw=0;
- for(const b of bs){const d=spDim(b),bw=d.w+1;if(cur.length&&cw+bw>avail){rows.push({it:cur,cw});cur=[];cw=0}cur.push({b,d});cw+=bw}
- if(cur.length)rows.push({it:cur,cw});
- while(rows.length<2)rows.push({it:[],cw:0});
- return `<div class="case">`+rows.map((r,ri)=>{let sp=avail-r.cw,lean=-1;const L=r.it[r.it.length-1],lm=L?Math.ceil(L.d.H*.122)+1:0;
-  if(r.it.length>1&&sp>=lm+3){lean=r.it.length-1;sp-=lm}
-  return `<div class="srow">${r.it.map((x,i)=>spine(x.b,0,x.d,i===lean?`transform:rotate(-7deg);transform-origin:left bottom;margin-left:${lm}px`:'')).join('')}${ri===rows.length-1&&sp>=60?PLANT:''}</div><div class="board"></div>`}).join('')+`</div>`;
+ for(const x of it){const bw=x.d.w+1;if(cur.length&&(cw+bw>avail||(cw+bw/2>tg&&rows.length<Rn-1))){rows.push(cur);cur=[];cw=0}cur.push(x);cw+=bw}
+ if(cur.length)rows.push(cur);
+ let caseW='';
+ const html=rows.map((r,ri)=>{
+  let sp=avail-r.reduce((s,x)=>s+x.d.w+1,0),stand=r.slice();const stacks=[];
+  for(let k=0;k<2&&sp>=40&&stand.length>=3;k++){
+   const c=stand.filter(x=>x.b.status!=='reading'&&tw(x.b.title,1)+28<=x.d.H).slice(0,12);let best=null,bd=0;
+   const rec=(i,S)=>{if(S.length>=2){const mh=Math.max(...S.map(x=>x.d.H)),sw=S.reduce((a,x)=>a+x.d.w,0),dl=mh+1-S.reduce((a,x)=>a+x.d.w+1,0);if(sw<=190&&dl<=sp&&dl>bd){bd=dl;best=S.slice()}}
+    if(S.length<4)for(let j=i;j<c.length;j++){S.push(c[j]);rec(j+1,S);S.pop()}};
+   rec(0,[]);if(!best||stand.length-best.length<1)break;
+   stand=stand.filter(x=>!best.includes(x));stacks.push(best);sp-=bd;
+  }
+  let lean=null;const n=stand.length,L=stand[n-1];
+  if(n>=2&&sp>=L.d.H*.07){const th=Math.min(8,Math.asin(Math.min(1,(sp-1)/L.d.H))*180/Math.PI),lm=Math.floor(L.d.H*Math.sin(th*Math.PI/180));lean={th,lm};sp-=lm}
+  const add=Math.max(0,Math.min(Math.floor(sp/n),8)),ws=stand.map(x=>x.d.w+add);sp-=add*n;
+  for(let i=0;sp>0&&add<8&&i<n;i++){ws[i]++;sp--}
+  if(rows.length===1&&sp>0)caseW=` style="width:calc(100% - ${sp}px)"`;
+  const sv=stand.map((x,i)=>spine(x.b,0,{...x.d,w:ws[i]},lean&&i===n-1?`transform:rotate(-${lean.th.toFixed(2)}deg);transform-origin:left bottom;margin-left:${lean.lm}px`:'')).join(''),st=stacks.map(stackHTML).join('');
+  return `<div class="srow">${ri%2?st+sv:sv+st}</div><div class="board"></div>`;
+ }).join('');
+ return `<div class="case"${caseW}>${html}</div>`;
 }
 let rsT;addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(ui.tab==='shelf')render()},150)});
 function rShelf(){
