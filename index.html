@@ -48,14 +48,13 @@ h2 span{flex:1}
 .stat{color:var(--sub);font-size:.85em;margin-bottom:10px}
 /* shelf */
 .shelf{display:flex;flex-wrap:wrap;align-items:flex-end;padding:0 4px;
-background:repeating-linear-gradient(to bottom,transparent 0 176px,#8f99a5 176px 177px,rgba(143,153,165,.22) 177px 182px)}
-.sw{height:182px;display:flex;align-items:flex-end;padding-bottom:5px;margin-right:2px}
+background:repeating-linear-gradient(to bottom,transparent 0 226px,#8f99a5 226px 227px,rgba(143,153,165,.22) 227px 232px)}
+.sw{height:232px;display:flex;align-items:flex-end;padding-bottom:5px;margin-right:2px}
 .spine{writing-mode:vertical-rl;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:16px 0;overflow:hidden;border:1px solid rgba(0,0,0,.13);font-size:.8em;letter-spacing:.06em;cursor:pointer;position:relative;white-space:nowrap}
 .spine::before,.spine::after{content:'';position:absolute;left:3px;right:3px;height:1px;background:currentColor;opacity:.35}
 .spine::before{top:7px}.spine::after{bottom:7px}
-.spine .st{overflow:hidden;text-overflow:ellipsis;max-height:100%}
-.spine .sa{font-size:.82em;opacity:.7;overflow:hidden;text-overflow:ellipsis;max-height:40%}
-.spine.thin{font-size:.68em}.spine.thin .sa{display:none}
+.spine .st{white-space:normal;line-height:1.3;flex:0 1 auto;min-height:0;overflow:hidden}
+.spine .sa{font-size:.82em;opacity:.7;flex:none}
 .spine.reading{outline:1px dashed var(--ink);outline-offset:2px}
 /* list */
 .card{display:flex;gap:12px;padding:13px 0;border-bottom:1px dashed var(--line);cursor:pointer}
@@ -211,7 +210,19 @@ function stars(n,fn){let s='';for(let i=1;i<=5;i++)s+=fn?`<b onclick="${fn}(${i}
 function spW(p){p=+p||0;return p?Math.max(14,Math.min(76,Math.round(p/8))):18}
 function spH(b){let x=0;for(const c of b.id)x=(x*31+c.charCodeAt(0))%997;return 130+(x%5)*8}
 function txtOn(hex){const n=parseInt((hex||'#999999').slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#3f4752':'#f6f5f1'}
-function spine(b,h0){const w=spW(b.pages);return `<div class="spine ${w<24?'thin':''} ${b.status==='reading'&&!h0?'reading':''}" style="width:${w}px;height:${h0||spH(b)}px;background:${b.color};color:${txtOn(b.color)}" ${h0?'':`onclick="openDetail('${b.id}')"`}><span class="st">${h(b.title)}</span><span class="sa">${h(b.author)}</span></div>`}
+let TW={},TE=null;
+function tw(t,k){if(!t)return 0;const key=(cfg.fs||12)+k+t;if(TW[key]!=null)return TW[key];
+ if(!TE){TE=document.createElement('span');TE.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;writing-mode:vertical-rl;white-space:nowrap;letter-spacing:.06em;line-height:1.3';document.body.appendChild(TE)}
+ TE.style.fontSize=(cfg.fs||12)*.8*k+'px';TE.textContent=t;return TW[key]=Math.ceil(TE.getBoundingClientRect().height)+1}
+function spDim(b,h0){
+ const fs=(cfg.fs||12)*.8,ch=fs*1.4,lh=fs*1.3,pad=40,maxH=h0||218;
+ const tl=tw(b.title,1),al=b.author?tw(b.author,.82)+6:0;
+ let showA=!!b.author&&pad+tl+al<=maxH;
+ const H=h0||Math.max(spH(b),Math.min(maxH,pad+tl+(showA?al:0)));
+ if(showA&&pad+tl+al>H)showA=false;
+ const cols=Math.max(1,Math.ceil(tl/Math.max(ch,H-pad-(showA?al:0))-.001));
+ return {w:Math.max(spW(b.pages),18,Math.ceil(cols*lh+8)),H,showA}}
+function spine(b,h0){const d=spDim(b,h0);return `<div class="spine ${b.status==='reading'&&!h0?'reading':''}" style="width:${d.w}px;height:${d.H}px;background:${b.color};color:${txtOn(b.color)}" ${h0?'':`onclick="openDetail('${b.id}')"`}><span class="st">${h(b.title)}</span>${d.showA?`<span class="sa">${h(b.author)}</span>`:''}</div>`}
 
 /* render */
 function go(t){ui.tab=t;render();scrollTo(0,0)}
@@ -226,7 +237,7 @@ function setListF(k){ui.listF=k;render()}
 
 function rShelf(){
  const f=ui.shelfF;
- let bs=data.books.filter(b=>f==='all'?b.status!=='want':b.status===f);
+ let bs=data.books.filter(b=>f==='all'||b.status===f);
  bs.sort((a,b)=>(a.end||a.start||'9').localeCompare(b.end||b.start||'9'));
  const done=data.books.filter(b=>b.status==='done');
  const pages=done.reduce((s,b)=>s+(+b.pages||0),0);
@@ -529,6 +540,7 @@ function printQuotes(){
 /* init */
 if(cfg.fs&&cfg.fs<=13)setFs(cfg.fs);else{delete cfg.fs;saveCfg()}
 render();syncNow();
+document.fonts&&document.fonts.ready.then(()=>{TW={};render()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
