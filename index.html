@@ -498,7 +498,7 @@ function openSettings(){
 function setFs(v){cfg.fs=v;saveCfg();document.documentElement.style.setProperty('--fs',v+'px')}
 function saveSync(){cfg.token=$('sTk').value.trim();cfg.gistId=$('sGi').value.trim();saveCfg();syncNow(true)}
 function exportJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='reading-'+today()+'.json';a.click()}
-async function importJSON(f){if(!f)return;try{const d=norm(JSON.parse(await f.text()));if(!confirm('현재 데이터를 백업 파일로 바꿀까요?'))return;data=d;closeSheet();save()}catch(e){alert('파일을 읽을 수 없어요')}}
+async function importJSON(f){if(!f)return;try{const raw=JSON.parse(await f.text());if(raw&&raw.merge){const have=new Set(data.books.map(b=>(b.title||'').trim()));const add=(raw.books||[]).filter(b=>b&&b.title&&!have.has(b.title.trim()));if(!add.length){alert('추가할 새 책이 없어요');return}if(!confirm(add.length+'권을 추가할까요?'))return;add.forEach(b=>{const n=data.books.length;data.books.push({status:'want',rating:0,current:0,pages:'',start:'',end:'',review:'',notes:{},...b,color:b.color||data.palette[n*7%data.palette.length],id:uid(),created:Date.now(),updated:Date.now()})});closeSheet();save();return}const d=norm(raw);if(!confirm('현재 데이터를 백업 파일로 바꿀까요?'))return;data=d;closeSheet();save()}catch(e){alert('파일을 읽을 수 없어요')}}
 
 /* sync (GitHub Gist) */
 let syncT,syncing=false,syncMsg='';
